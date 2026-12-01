@@ -263,23 +263,20 @@ def test_ingest_against_real_seed_directory(chroma_dir, store, embedder, setting
     if not seed_dir.exists():
         pytest.skip(f"Seed directory not present: {seed_dir}")
 
+    expected_slugs = sorted(p.stem for p in seed_dir.glob("*.md"))
+    assert len(expected_slugs) >= 2
+
     service = ProjectsService(embedder=embedder, store=store, settings=settings)
     result = service.ingest_all(seed_dir, force=True)
 
-    # Updated 2026-10-15: data dir holds 2 real projects (portafolio-rag +
-    # safegateway) after content ingests (PRs #2 and #3 in this repo) replaced
-    # the 5 original placeholders. The previous hardcoded assertion (== 5 and
-    # the 5 placeholder slugs) drifted from the data dir; CI caught it on the
-    # first push of ci.yml. The hardening-ci-cd ODD task's local T3/T6
-    # verifications used `pytest --co` (collect-only) and missed the break.
-    assert result.indexed_projects == 2
+    assert result.indexed_projects == len(expected_slugs)
     assert result.errors == []
-    assert sorted(result.project_slugs) == [
-        "proj-portafolio-rag",
-        "proj-safegateway",
-    ]
+    assert sorted(result.project_slugs) == expected_slugs
 
     stats = store.stats()
-    assert any(s.name == ProjectsService.INDEX_COLLECTION and s.chunk_count == 2 for s in stats)
-    assert any(s.name == "projects_proj-portafolio-rag" for s in stats)
-    assert any(s.name == "projects_proj-safegateway" for s in stats)
+    assert any(
+        s.name == ProjectsService.INDEX_COLLECTION and s.chunk_count == len(expected_slugs)
+        for s in stats
+    )
+    for slug in expected_slugs:
+        assert any(s.name == f"projects_{slug}" for s in stats)
