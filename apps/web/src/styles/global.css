@@ -43,6 +43,12 @@ a:hover {
   padding: 2rem 1.5rem;
 }
 
+@media (max-width: 640px) {
+  .container {
+    padding: 1.25rem 1rem;
+  }
+}
+
 h1,
 h2,
 h3 {

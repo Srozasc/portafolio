@@ -423,15 +423,48 @@
   padding-left: 0.25rem;
 }
 
-/* -- Mobile: panel goes full-width, FAB shrinks --------------------------- */
+/* -- Mobile: panel as bottom sheet, safe-area & touch targets ---------- */
+
+@keyframes chatbot-slide-up {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
 
 @media (max-width: 640px) {
   .chatbot-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
     max-width: none;
     width: 100%;
+    height: 88dvh;
+    max-height: 88dvh;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.14);
+    animation-name: chatbot-slide-up;
+  }
+  .chatbot-panel-header {
+    padding: 0.875rem 1rem;
+  }
+  .chatbot-panel-close {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .chatbot-new-search {
+    min-height: 44px;
+    padding: 0.4rem 0.75rem;
+  }
+  .chatbot-form {
+    padding: 0.75rem 1rem max(0.875rem, env(safe-area-inset-bottom));
+  }
+  .chatbot-send {
+    min-height: 44px;
   }
   .chatbot-fab-wrapper {
-    bottom: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
     right: 1rem;
   }
   .chatbot-fab {
@@ -1085,3 +1118,40 @@
 /* Body scroll lock while the tutorial is open. Modern browsers support
    `:has()`; older ones fall back to no-op (acceptable). */
 body:has(.chatbot-tutorial--visible) { overflow: hidden; }
+
+@media (max-width: 640px) {
+  .chatbot-tutorial {
+    padding: 0.75rem;
+  }
+  .chatbot-tutorial__panel {
+    max-height: calc(100dvh - 1.5rem);
+    border-radius: 20px;
+    padding: 1.25rem;
+  }
+  .chatbot-tutorial__header {
+    margin-bottom: 1.25rem;
+  }
+  .chatbot-tutorial__badge {
+    margin-bottom: 0.75rem;
+  }
+  .chatbot-tutorial__steps {
+    margin-bottom: 1.25rem;
+    gap: 0.625rem;
+  }
+  .chatbot-tutorial__step {
+    padding: 0.875rem;
+  }
+  .chatbot-tutorial__preview {
+    display: none;
+  }
+  .chatbot-tutorial__btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .chatbot-tutorial__btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
