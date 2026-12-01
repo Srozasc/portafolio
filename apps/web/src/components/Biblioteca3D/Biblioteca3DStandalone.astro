@@ -114,11 +114,14 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
 
   <!-- Mobile Bottom Sheet Tabs -->
   <div class="mobile-bottom-tabs" id="mobile-bottom-tabs">
-    <button class="mobile-tab-btn active" id="tab-chat" onclick="setMobileSheetTab('chat')">
+    <button type="button" class="mobile-tab-btn active" id="tab-chat" onclick="setMobileSheetTab('chat')">
       <span>💬 Chat</span>
     </button>
-    <button class="mobile-tab-btn" id="tab-sheet" onclick="setMobileSheetTab('sheet')">
+    <button type="button" class="mobile-tab-btn" id="tab-sheet" onclick="setMobileSheetTab('sheet')">
       <span>📖 Ficha <span class="tab-dot" id="tab-dot"></span></span>
+    </button>
+    <button type="button" class="mobile-tab-collapse" id="mobile-tab-collapse" aria-label="Minimizar panel" aria-expanded="true" title="Minimizar panel">
+      ⌄
     </button>
   </div>
 
@@ -129,6 +132,9 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
         <span>Bibliotecario Virtual</span>
         <span class="status-badge">ONLINE</span>
       </div>
+      <button type="button" class="chat-minimize-btn" id="chat-minimize-btn" aria-label="Minimizar chat" aria-expanded="true" title="Minimizar chat">
+        −
+      </button>
     </div>
 
     <div class="chat-messages" id="chat-messages">
@@ -455,6 +461,43 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .biblioteca-3d-root .chat-minimize-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .biblioteca-3d-root .chat-minimize-btn:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--panel-border);
+  }
+
+  body.biblioteca-dock-minimized .biblioteca-3d-root .chat-dock {
+    width: auto;
+    min-width: 240px;
+  }
+
+  body.biblioteca-dock-minimized .biblioteca-3d-root .chat-header {
+    border-bottom: none;
+  }
+
+  body.biblioteca-dock-minimized .biblioteca-3d-root .chat-messages,
+  body.biblioteca-dock-minimized .biblioteca-3d-root .quick-chips,
+  body.biblioteca-dock-minimized .biblioteca-3d-root .chat-input-area {
+    display: none;
   }
   
   .biblioteca-3d-root .chat-header-title {
@@ -917,11 +960,14 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
     }
   
     .biblioteca-3d-root .control-btn {
-      padding: 7px 12px;
-      font-size: 12px;
+      padding: 7px 10px;
+      min-width: 40px;
+      min-height: 40px;
+      justify-content: center;
+      font-size: 13px;
     }
   
-    .biblioteca-3d-root .control-btn span:not(.theme-icon) {
+    .biblioteca-3d-root .control-btn span:not(:first-child) {
       display: none;
     }
   
@@ -932,11 +978,12 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
     /* Mobile Segmented Drawer Header Tabs */
     .biblioteca-3d-root .mobile-bottom-tabs {
       display: flex;
+      align-items: center;
       position: fixed;
-      bottom: 49vh;
+      bottom: 45dvh;
       left: 12px;
       right: 12px;
-      background: var(--panel-bg);
+      background: var(--panel-glass);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
       border: 1px solid var(--panel-border);
@@ -946,6 +993,33 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
       gap: 6px;
       z-index: 25;
       box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.15);
+      transition: bottom 0.3s var(--ease-smooth), border-radius 0.3s ease;
+    }
+
+    .biblioteca-3d-root .mobile-tab-collapse {
+      flex: 0 0 auto;
+      min-width: 40px;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .biblioteca-3d-root .mobile-tab-collapse:hover {
+      background: var(--card-bg);
+      color: var(--accent);
+    }
+
+    .biblioteca-3d-root .chat-minimize-btn {
+      display: none;
     }
   
     .biblioteca-3d-root .mobile-tab-btn {
@@ -991,15 +1065,15 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
       right: 12px;
       bottom: 0;
       width: auto;
-      height: 49vh;
-      max-height: 49vh;
+      height: 45dvh;
+      max-height: 45dvh;
       border-radius: 0 0 22px 22px;
       border-top: none;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
       z-index: 20;
       display: flex;
       flex-direction: column;
-      transition: opacity 0.25s ease, transform 0.3s var(--ease-smooth);
+      transition: opacity 0.25s ease, transform 0.3s var(--ease-smooth), height 0.3s var(--ease-smooth);
     }
   
     body.mobile-tab-sheet .biblioteca-3d-root .chat-dock {
@@ -1021,6 +1095,9 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
     }
   
     .biblioteca-3d-root .quick-chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: thin;
       padding: 0 14px 8px;
     }
   
@@ -1038,8 +1115,8 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
       top: auto;
       width: auto;
       max-width: none;
-      height: 49vh;
-      max-height: 49vh;
+      height: 45dvh;
+      max-height: 45dvh;
       border-radius: 0 0 22px 22px;
       border-top: none;
       padding: 18px 18px max(18px, env(safe-area-inset-bottom, 18px));
@@ -1050,7 +1127,25 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
       transform: translateY(20px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.3s var(--ease-smooth);
+      transition: opacity 0.25s ease, transform 0.3s var(--ease-smooth), height 0.3s var(--ease-smooth);
+    }
+
+    body.biblioteca-dock-minimized .biblioteca-3d-root .mobile-bottom-tabs {
+      bottom: max(10px, env(safe-area-inset-bottom, 10px));
+      border-radius: 18px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    body.biblioteca-dock-minimized .biblioteca-3d-root .chat-dock,
+    body.biblioteca-dock-minimized .biblioteca-3d-root .project-inspection-sheet,
+    body.biblioteca-dock-minimized.mobile-tab-sheet .biblioteca-3d-root .project-inspection-sheet.active {
+      height: 0;
+      max-height: 0;
+      padding: 0;
+      border: none;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
     }
   
     .biblioteca-3d-root .project-inspection-sheet.active {
@@ -1122,6 +1217,7 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
   box-sizing: border-box;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   min-height: 420px;
 }
 </style>
