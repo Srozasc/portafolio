@@ -476,6 +476,7 @@ function ChatChipsRow({
 export default function Chatbot({ locale, availableTags, projects, strings }: ChatbotProps) {
   // -- UI state (panel vs. FAB) -------------------------------------------------
   const [isPanelOpen, setIsPanelOpen] = useState<boolean>(false);
+  const [isMinimized, setIsMinimized] = useState<boolean>(false);
 
   // -- URL-derived context -----------------------------------------------------
   const [projectSlug, setProjectSlug] = useState<string | null>(null);
@@ -590,7 +591,7 @@ export default function Chatbot({ locale, availableTags, projects, strings }: Ch
 
   // -- Body scroll lock + ESC to close -----------------------------------------
   useEffect(() => {
-    if (!isPanelOpen) return;
+    if (!isPanelOpen || isMinimized) return;
 
     // Lock background scroll on mobile so the panel feels app-like.
     const previousOverflow = document.body.style.overflow;
@@ -599,6 +600,7 @@ export default function Chatbot({ locale, availableTags, projects, strings }: Ch
     const handleKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsPanelOpen(false);
+        setIsMinimized(false);
       }
     };
     document.addEventListener("keydown", handleKey);
@@ -607,7 +609,7 @@ export default function Chatbot({ locale, availableTags, projects, strings }: Ch
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKey);
     };
-  }, [isPanelOpen]);
+  }, [isPanelOpen, isMinimized]);
 
   // -- Persist messages to localStorage whenever they change -------------------
   useEffect(() => {
@@ -831,8 +833,17 @@ export default function Chatbot({ locale, availableTags, projects, strings }: Ch
     }
   };
 
-  const closePanel = () => setIsPanelOpen(false);
-  const togglePanel = () => setIsPanelOpen((prev) => !prev);
+  const closePanel = () => {
+    setIsPanelOpen(false);
+    setIsMinimized(false);
+  };
+  const togglePanel = () => {
+    setIsPanelOpen((prev) => {
+      if (prev) setIsMinimized(false);
+      return !prev;
+    });
+  };
+  const toggleMinimize = () => setIsMinimized((prev) => !prev);
 
   /**
    * Reset the chat to its first-time UX without changing the URL. Used by
@@ -1108,7 +1119,7 @@ export default function Chatbot({ locale, availableTags, projects, strings }: Ch
         </div>
       </div>
       {/* Backdrop: dark overlay behind the panel; click to close. */}
-      {isPanelOpen && (
+      {isPanelOpen && !isMinimized && (
         <div
           className="chatbot-backdrop"
           onClick={closePanel}
@@ -1144,7 +1155,7 @@ export default function Chatbot({ locale, availableTags, projects, strings }: Ch
       {/* Slide-in side panel. */}
       <aside
         id="chatbot-panel"
-        className="chatbot-panel"
+        className={`chatbot-panel${isMinimized ? " chatbot-panel--minimized" : ""}`}
         role="complementary"
         aria-label={strings.assistantTitle}
         aria-hidden={!isPanelOpen}
@@ -1152,7 +1163,7 @@ export default function Chatbot({ locale, availableTags, projects, strings }: Ch
         <header className="chatbot-panel-header">
           <h2 className="chatbot-panel-title">{strings.assistantTitle}</h2>
           <div className="chatbot-panel-actions">
-            {hasInteracted && (
+            {hasInteracted && !isMinimized && (
               <button
                 type="button"
                 className="chatbot-new-search"
@@ -1163,6 +1174,32 @@ export default function Chatbot({ locale, availableTags, projects, strings }: Ch
                 ↻ {newSearchLabel}
               </button>
             )}
+            <button
+              type="button"
+              className="chatbot-panel-minimize"
+              onClick={toggleMinimize}
+              aria-label={
+                isMinimized
+                  ? locale === "en"
+                    ? "Expand chat"
+                    : "Expandir chat"
+                  : locale === "en"
+                    ? "Minimize chat"
+                    : "Minimizar chat"
+              }
+              aria-expanded={!isMinimized}
+              title={
+                isMinimized
+                  ? locale === "en"
+                    ? "Expand chat"
+                    : "Expandir chat"
+                  : locale === "en"
+                    ? "Minimize chat"
+                    : "Minimizar chat"
+              }
+            >
+              {isMinimized ? "⌃" : "−"}
+            </button>
             <button
               type="button"
               className="chatbot-panel-close"
