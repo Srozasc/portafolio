@@ -1457,6 +1457,37 @@ if ((window as any).__BIBLIOTECA3D_INITIALIZED__) {
              Floating Book Animation Mechanics (Extraction & Return)
              ===================================================================== */
           const sheetEl = document.getElementById('project-sheet');
+          const chatMinimizeBtn = document.getElementById('chat-minimize-btn');
+          const mobileTabCollapseBtn = document.getElementById('mobile-tab-collapse');
+
+          function setDockMinimized(minimized) {
+            document.body.classList.toggle('biblioteca-dock-minimized', minimized);
+            if (chatMinimizeBtn) {
+              chatMinimizeBtn.textContent = minimized ? '⌃' : '−';
+              chatMinimizeBtn.setAttribute('aria-expanded', String(!minimized));
+              const label = minimized ? 'Expandir chat' : 'Minimizar chat';
+              chatMinimizeBtn.setAttribute('aria-label', label);
+              chatMinimizeBtn.setAttribute('title', label);
+            }
+            if (mobileTabCollapseBtn) {
+              mobileTabCollapseBtn.textContent = minimized ? '⌃' : '⌄';
+              mobileTabCollapseBtn.setAttribute('aria-expanded', String(!minimized));
+              const label = minimized ? 'Expandir panel' : 'Minimizar panel';
+              mobileTabCollapseBtn.setAttribute('aria-label', label);
+              mobileTabCollapseBtn.setAttribute('title', label);
+            }
+          }
+
+          if (chatMinimizeBtn) {
+            chatMinimizeBtn.addEventListener('click', () => {
+              setDockMinimized(!document.body.classList.contains('biblioteca-dock-minimized'));
+            });
+          }
+          if (mobileTabCollapseBtn) {
+            mobileTabCollapseBtn.addEventListener('click', () => {
+              setDockMinimized(!document.body.classList.contains('biblioteca-dock-minimized'));
+            });
+          }
 
           window.setMobileSheetTab = function(tab) {
             const isMobile = window.innerWidth <= 860;
@@ -1465,13 +1496,16 @@ if ((window as any).__BIBLIOTECA3D_INITIALIZED__) {
 
             if (tab === 'sheet') {
               if (!activeFloatingBook) {
+                setDockMinimized(false);
                 addBotResponse('Actualmente no hay ningún tomo extraído en la mesa. Tocá cualquier libro en el estante o elegí un tema en el chat para inspeccionarlo.');
                 return;
               }
+              setDockMinimized(false);
               document.body.classList.add('mobile-tab-sheet');
               if (tabSheet) tabSheet.classList.add('active');
               if (tabChat) tabChat.classList.remove('active');
             } else {
+              setDockMinimized(false);
               document.body.classList.remove('mobile-tab-sheet');
               if (tabChat) tabChat.classList.add('active');
               if (tabSheet) tabSheet.classList.remove('active');
