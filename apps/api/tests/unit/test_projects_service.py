@@ -502,16 +502,15 @@ class TestAgainstSeedFixtures:
     """
 
     def test_seed_files_parse_and_index(self, embedder_mock, store_mock) -> None:
-        """All seed projects in apps/api/data/projects/ parse and index.
-
-        As of the placeholder cleanup (commit 17483be), only the 2 real
-        projects remain: proj-portafolio-rag and proj-safegateway.
-        """
+        """All seed projects in apps/api/data/projects/ parse and index."""
         from backend.config import Settings
 
         seed_dir = Path(__file__).parent.parent.parent / "data" / "projects"
         if not seed_dir.exists():
             pytest.skip(f"Seed directory not present: {seed_dir}")
+
+        expected_slugs = sorted(p.stem for p in seed_dir.glob("*.md"))
+        assert len(expected_slugs) >= 2
 
         # Use real Settings so we exercise the real config wiring.
         service = ProjectsService(
@@ -521,11 +520,8 @@ class TestAgainstSeedFixtures:
         )
         result = service.ingest_all(seed_dir, force=True)
 
-        assert result.indexed_projects == 2
-        assert result.index_chunks == 2
+        assert result.indexed_projects == len(expected_slugs)
+        assert result.index_chunks == len(expected_slugs)
         assert result.detail_chunks_total > 0
-        assert sorted(result.project_slugs) == [
-            "proj-portafolio-rag",
-            "proj-safegateway",
-        ]
+        assert sorted(result.project_slugs) == expected_slugs
         assert result.errors == []
