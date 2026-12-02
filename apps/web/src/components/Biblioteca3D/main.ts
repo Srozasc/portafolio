@@ -1620,7 +1620,10 @@ if ((window as any).__BIBLIOTECA3D_INITIALIZED__) {
               stackContainer.appendChild(tag);
             });
 
-            document.getElementById('sheet-action-link').href = proj.link;
+            const actionLinkEl = document.getElementById('sheet-action-link');
+            if (actionLinkEl && actionLinkEl.getAttribute('aria-disabled') !== 'true') {
+              actionLinkEl.href = proj.link;
+            }
             sheetEl.classList.add('active');
 
             const dot = document.getElementById('tab-dot');

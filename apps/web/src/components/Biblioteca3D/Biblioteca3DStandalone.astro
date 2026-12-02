@@ -183,7 +183,13 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
       <button class="return-btn" id="sheet-return-btn">
         <span>&larr;</span> Devolver al estante
       </button>
-      <a href="#" class="action-btn" id="sheet-action-link" target="_blank">
+      <a
+        class="action-btn is-disabled"
+        id="sheet-action-link"
+        aria-disabled="true"
+        tabindex="-1"
+        title="Próximamente"
+      >
         Ver Proyecto <span>&nearr;</span>
       </a>
     </div>
@@ -926,6 +932,15 @@ const projectsJson = JSON.stringify(projects).replace(/</g, '\u003c');
   
   .biblioteca-3d-root .action-btn:hover {
     transform: translateY(-2px);
+  }
+
+  .biblioteca-3d-root .action-btn.is-disabled,
+  .biblioteca-3d-root .action-btn[aria-disabled="true"] {
+    opacity: 0.45;
+    pointer-events: none;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
   }
   
   .biblioteca-3d-root .mobile-bottom-tabs {
