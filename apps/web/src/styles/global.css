@@ -63,6 +63,20 @@ code {
   border-radius: 0.25em;
 }
 
+pre {
+  padding: 1rem 1.25rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 0 0 1.25rem;
+}
+
+pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: 0.875rem;
+}
+
 /* ---------------------------------------------------------------------------
  * Phase 4 additions: project listing, project detail layout, shared chips.
  * Component-scoped styles still live inside each .astro file; this file only
