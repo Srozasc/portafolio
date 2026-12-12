@@ -35,6 +35,15 @@ const projects = defineCollection({
         case_study: z.string().nullable().optional(),
       })
       .optional(),
+    diagrams: z
+      .array(
+        z.object({
+          title: z.string().min(1),
+          src: z.string().min(1),
+          caption: z.string().optional(),
+        }),
+      )
+      .optional(),
   }),
 });
 

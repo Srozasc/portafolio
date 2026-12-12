@@ -1,0 +1,114 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Portafolio — Flujo de Despliegue Continuo (CD)",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    { "id": "source", "label": "Origen (dev + runner CI)" },
+    { "id": "aws", "label": "Servicios AWS" },
+    { "id": "ec2", "label": "Instancia EC2" },
+    { "id": "failure", "label": "Ruta de fallo", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "change", "label": "Disparador", "fromCol": 0, "toCol": 0 },
+    { "id": "build_auth", "label": "Build + autenticación", "fromCol": 1, "toCol": 2, "variant": "emphasis" },
+    { "id": "deploy_fe", "label": "Deploy frontend", "fromCol": 3, "toCol": 3, "variant": "emphasis" },
+    { "id": "deploy_be", "label": "Deploy backend", "fromCol": 4, "toCol": 5, "variant": "emphasis" }
+  ],
+  "groups": [
+    { "id": "aws_actions", "label": "Acciones en AWS durante el deploy", "lane": "aws", "fromCol": 2, "toCol": 4, "variant": "emphasis" },
+    { "id": "rollback_work", "label": "Ruta de recuperación", "lane": "failure", "fromCol": 4, "toCol": 4, "variant": "security" }
+  ],
+  "mainPath": [
+    "pr_merge",
+    "build_fe",
+    "oidc_assume",
+    "s3_cf_deploy",
+    "ssm_send",
+    "ec2_exec"
+  ],
+  "nodes": [
+    {
+      "id": "pr_merge",
+      "lane": "source",
+      "col": 0,
+      "type": "frontend",
+      "label": "Merge de PR",
+      "sublabel": "a rama main",
+      "tag": "disparador",
+      "width": 140
+    },
+    {
+      "id": "build_fe",
+      "lane": "source",
+      "col": 1,
+      "type": "backend",
+      "label": "Build frontend",
+      "sublabel": "npm ci + npm run build",
+      "tag": "reproducible",
+      "brand": "node-js",
+      "width": 200
+    },
+    {
+      "id": "oidc_assume",
+      "lane": "aws",
+      "col": 2,
+      "type": "security",
+      "label": "Rol OIDC",
+      "sublabel": "AssumeRole",
+      "tag": "sin secretos",
+      "width": 200
+    },
+    {
+      "id": "s3_cf_deploy",
+      "lane": "aws",
+      "col": 3,
+      "type": "cloud",
+      "label": "S3 + CloudFront",
+      "sublabel": "s3 sync + invalidación CF",
+      "tag": "CDN",
+      "width": 200
+    },
+    {
+      "id": "ssm_send",
+      "lane": "aws",
+      "col": 4,
+      "type": "cloud",
+      "label": "SSM send-command",
+      "sublabel": "AWS-RunShellScript",
+      "tag": "sin SSH",
+      "width": 200
+    },
+    {
+      "id": "ec2_exec",
+      "lane": "ec2",
+      "col": 4,
+      "type": "backend",
+      "label": "Deploy backend",
+      "sublabel": "pull, restart, health",
+      "tag": "atómico",
+      "brand": "fastapi",
+      "width": 200
+    },
+    {
+      "id": "rollback",
+      "lane": "failure",
+      "col": 4,
+      "type": "security",
+      "label": "Rollback",
+      "sublabel": "git reset --hard",
+      "tag": "recuperación",
+      "width": 160
+    }
+  ],
+  "edges": [
+    { "from": "pr_merge", "to": "build_fe", "variant": "emphasis", "role": "main" },
+    { "from": "build_fe", "to": "oidc_assume", "variant": "emphasis", "role": "main" },
+    { "from": "oidc_assume", "to": "s3_cf_deploy", "variant": "emphasis", "role": "main" },
+    { "from": "s3_cf_deploy", "to": "ssm_send", "variant": "emphasis", "role": "main" },
+    { "from": "ssm_send", "to": "ec2_exec", "variant": "emphasis", "role": "main", "route": "drop", "fromSide": "bottom", "toSide": "top" },
+    { "from": "ec2_exec", "to": "rollback", "label": "falló el deploy", "variant": "security", "role": "error" }
+  ]
+}

@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import DiagramEmbed from '../../components/DiagramEmbed.astro';
 import es from '../../i18n/es.json';
 import en from '../../i18n/en.json';
 
@@ -34,14 +35,27 @@ const role = isEs ? project.data.role_es : project.data.role_en;
 const summary = isEs ? project.data.summary_es : project.data.summary_en;
 const stack = isEs ? project.data.stack_es : project.data.stack_en;
 const impact = isEs ? project.data.impact_es : project.data.impact_en;
+const diagrams = project.data.diagrams ?? [];
+const diagramsHeading = isEs ? 'Diagramas de arquitectura' : 'Architecture diagrams';
+const openDiagramLabel = isEs ? 'Abrir pantalla completa' : 'Open fullscreen';
 const backLabel = t.proyectos.detail.back;
 const listingHref = isEs ? '/proyectos/index.html' : '/en/proyectos/index.html';
+const libraryHref = isEs ? '/biblioteca-3d/index.html' : '/en/biblioteca-3d/index.html';
+const libraryBackLabel = isEs ? 'Volver a la biblioteca' : 'Back to 3D library';
+const hasPublicLinks = Boolean(project.data.links?.demo || project.data.links?.case_study);
 ---
 
 <Base title={`${title} — ${t.site.title}`} description={summary}>
   <section class="container">
     <nav class="breadcrumb" aria-label="breadcrumb">
-      <a href={listingHref}>← {backLabel}</a>
+      <a
+        id="project-back-link"
+        href={listingHref}
+        data-library-href={libraryHref}
+        data-library-label={libraryBackLabel}
+      >
+        ← {backLabel}
+      </a>
     </nav>
 
     <div class="project-detail-layout" data-slug={project.id}>
@@ -71,6 +85,20 @@ const listingHref = isEs ? '/proyectos/index.html' : '/en/proyectos/index.html';
                 <li>{line}</li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {diagrams.length > 0 && (
+          <section class="project-diagrams" aria-labelledby="diagrams-heading">
+            <h2 id="diagrams-heading">{diagramsHeading}</h2>
+            {diagrams.map((diagram) => (
+              <DiagramEmbed
+                title={diagram.title}
+                src={diagram.src}
+                caption={diagram.caption}
+                openLabel={openDiagramLabel}
+              />
+            ))}
           </section>
         )}
       </article>
@@ -105,26 +133,19 @@ const listingHref = isEs ? '/proyectos/index.html' : '/en/proyectos/index.html';
               </ul>
             </dd>
           </div>
-          {project.data.links && (
+          {hasPublicLinks && (
             <div class="project-sidebar__row">
               <dt>{t.proyectos.detail.links.label}</dt>
               <dd>
                 <ul class="project-sidebar__links">
-                  {project.data.links.repo && (
-                    <li>
-                      <a href={project.data.links.repo} target="_blank" rel="noopener noreferrer">
-                        {t.proyectos.detail.links.repo}
-                      </a>
-                    </li>
-                  )}
-                  {project.data.links.demo && (
+                  {project.data.links?.demo && (
                     <li>
                       <a href={project.data.links.demo} target="_blank" rel="noopener noreferrer">
                         {t.proyectos.detail.links.demo}
                       </a>
                     </li>
                   )}
-                  {project.data.links.case_study && (
+                  {project.data.links?.case_study && (
                     <li>
                       <a href={project.data.links.case_study}>
                         {t.proyectos.detail.links.case_study}
@@ -139,6 +160,17 @@ const listingHref = isEs ? '/proyectos/index.html' : '/en/proyectos/index.html';
       </aside>
     </div>
   </section>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('from') === 'biblioteca') {
+      const backLink = document.getElementById('project-back-link') as HTMLAnchorElement | null;
+      if (backLink?.dataset.libraryHref && backLink?.dataset.libraryLabel) {
+        backLink.href = backLink.dataset.libraryHref;
+        backLink.textContent = `← ${backLink.dataset.libraryLabel}`;
+      }
+    }
+  </script>
 </Base>
 
 <style>
@@ -203,10 +235,12 @@ const listingHref = isEs ? '/proyectos/index.html' : '/en/proyectos/index.html';
     font-size: 0.9em;
   }
 
-  .project-impact {
+  .project-impact,
+  .project-diagrams {
     margin-top: 2rem;
   }
-  .project-impact h2 {
+  .project-impact h2,
+  .project-diagrams h2 {
     margin: 0 0 0.75rem;
     font-size: 1.25rem;
   }

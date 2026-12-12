@@ -60,6 +60,16 @@ links:
   repo: null
   demo: null
   case_study: null
+diagrams:
+  - title: "Topología de Producción en AWS"
+    src: "/diagrams/aws-architecture.archify.html"
+    caption: "Astro 4.x SSG en S3 + CloudFront y backend FastAPI + ChromaDB detrás de nginx en EC2 (us-west-2)."
+  - title: "Arquitectura del Chatbot RAG en Dos Pasos"
+    src: "/diagrams/portafolio-rag.architecture.html"
+    caption: "Flujo desde el navegador y la isla React hasta ProjectRouter y las colecciones de ChromaDB."
+  - title: "Flujo de Despliegue Continuo (CD)"
+    src: "/diagrams/cd-workflow.html"
+    caption: "Pipeline de GitHub Actions con rol OIDC, sync a S3, invalidación en CloudFront y deploy por SSM."
 ---
 
 ## Contexto

@@ -128,7 +128,7 @@ export function buildCatalog(projects: readonly ProjectEntry[]): ProjectCatalogE
       goldAccent: true,
       shelfIndex: slots[i].shelfIndex,
       slotIndex: slots[i].slotIndex,
-      link: project.links?.repo ?? 'https://github.com/Srozasc',
+      link: `/proyectos/${project.slug}/index.html?from=biblioteca`,
     };
   });
 }

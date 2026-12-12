@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Portafolio RAG — Topología de Producción en AWS",
+    "subtitle": "Frontend Astro 4.x SSG en S3 + CloudFront junto a FastAPI y ChromaDB detrás de nginx en EC2",
+    "output": "docs/diagrams/aws-architecture.archify.html",
+    "visual_preset": "editorial",
+    "animation": "none",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "static-edge",
+        "label": "Borde Estático (Astro SSG)",
+        "focus": ["visitor", "cloudfront", "s3", "acm"],
+        "note": "Los visitantes cargan el sitio Astro pre-renderizado por HTTPS vía CloudFront y S3."
+      },
+      {
+        "id": "rag-api",
+        "label": "API RAG en Dos Pasos",
+        "focus": ["visitor", "nginx", "fastapi", "chromadb"],
+        "note": "Las consultas al chatbot entran por nginx en :443, pasan a FastAPI y consultan ChromaDB."
+      },
+      {
+        "id": "ci-cd",
+        "label": "Despliegue CI/CD",
+        "focus": ["github_actions", "s3", "fastapi"],
+        "note": "Cada push a main sincroniza los estáticos en S3 y despliega el backend por SSM."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [48, 88],
+    "cols": 4,
+    "gapX": 104,
+    "gapY": 96,
+    "cellW": 180,
+    "cellH": 68
+  },
+  "components": [
+    {
+      "id": "acm",
+      "type": "security",
+      "label": "Certificado ACM",
+      "sublabel": "*.srozas.men · us-east-1",
+      "tag": "TLS",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "cloudfront",
+      "type": "cloud",
+      "label": "CloudFront",
+      "sublabel": "portafolio.srozas.men",
+      "tag": "CDN",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "s3",
+      "type": "database",
+      "label": "Amazon S3",
+      "sublabel": "Astro 4.x SSG + Islands",
+      "tag": "ALMACENAMIENTO",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "github_actions",
+      "type": "external",
+      "label": "GitHub Actions",
+      "sublabel": "deploy.yml · push a main",
+      "tag": "CI/CD",
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Visitante",
+      "sublabel": "Navegador ES / EN",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "nginx",
+      "type": "security",
+      "label": "nginx",
+      "sublabel": ":443 · Let's Encrypt",
+      "tag": "INGRESS",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "fastapi",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "HiRag15k · RAG 2 pasos",
+      "tag": "API",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "chromadb",
+      "type": "database",
+      "label": "ChromaDB",
+      "sublabel": "Índice + Colecciones",
+      "tag": "VECTOR DB",
+      "row": 2,
+      "col": 2
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Borde · Global + us-east-1",
+      "wraps": ["acm", "cloudfront", "s3"],
+      "pad": 20
+    },
+    {
+      "kind": "region",
+      "label": "EC2 t3.micro · us-west-2 (AL2023)",
+      "wraps": ["nginx", "fastapi", "chromadb"],
+      "pad": 20
+    }
+  ],
+  "connections": [
+    { "from": "acm", "to": "cloudfront", "label": "TLS", "variant": "security", "route": "straight" },
+    { "from": "cloudfront", "to": "s3", "label": "Origen", "variant": "default", "route": "straight" },
+    { "from": "visitor", "to": "cloudfront", "label": "HTTPS", "variant": "default" },
+    { "from": "visitor", "to": "nginx", "label": "API RAG :443", "variant": "emphasis", "route": "straight", "labelAt": [292, 270] },
+    { "from": "nginx", "to": "fastapi", "label": "Proxy", "variant": "emphasis", "route": "straight" },
+    { "from": "fastapi", "to": "chromadb", "label": "Consulta", "variant": "default", "route": "straight", "labelDx": 34, "labelDy": 24 },
+    { "from": "github_actions", "to": "s3", "label": "Sync S3", "variant": "dashed", "route": "straight" },
+    { "from": "github_actions", "to": "fastapi", "label": "Deploy SSM", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Borde Estático",
+      "items": [
+        "Astro 4.x SSG + Islands alojado en Amazon S3",
+        "CloudFront CDN con certificado wildcard ACM (*.srozas.men) en us-east-1"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Backend RAG en Dos Pasos",
+      "items": [
+        "nginx + Let's Encrypt termina TLS en :443 (sin ALB)",
+        "FastAPI (HiRag15k) consulta el índice maestro y colecciones en ChromaDB"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Entrega Automatizada",
+      "items": [
+        "GitHub Actions sincroniza el build estático a S3 e invalida CloudFront",
+        "El backend se despliega en EC2 t3.micro (us-west-2) vía AWS SSM"
+      ]
+    }
+  ]
+}
