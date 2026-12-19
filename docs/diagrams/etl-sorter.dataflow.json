@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Flujo de datos: ETL Sorter Logs",
+    "subtitle": "Paquete SSIS Etl_Sorter_Carga_Logs (Package.dtsx + Ext_Arch.bat)",
+    "output": "docs/diagrams/etl-sorter.dataflow.html",
+    "viewBox": [1080, 520],
+    "animation": "none",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "extract-path",
+        "label": "Extracción y staging",
+        "focus": ["sorter_log", "ext_bat", "staging_bat_out", "staging_ssis_in"],
+        "note": "Copia diaria del log D-1 desde 10.88.23.27 y discrepancia de rutas entre el script .bat y SSIS."
+      },
+      {
+        "id": "load-path",
+        "label": "Carga SSIS y SP",
+        "focus": ["staging_ssis_in", "ssis_flow", "tb_tmp", "sp_ins"],
+        "note": "Ingesta del archivo plano en DWH_SORTER_CCH.dbo.TB_Sorter_TMP y ejecución posterior de SP_Ins_Sorter."
+      }
+    ]
+  },
+  "stages": [
+    { "label": "Origen" },
+    { "label": "Extracción" },
+    { "label": "Staging" },
+    { "label": "Carga" },
+    { "label": "Proceso" }
+  ],
+  "nodes": [
+    {
+      "id": "sorter_log",
+      "type": "external",
+      "label": "Log FTP Sorter",
+      "sublabel": "10.88.23.27 SMB",
+      "stage": 0,
+      "row": 1,
+      "tag": "log D-1"
+    },
+    {
+      "id": "ext_bat",
+      "type": "backend",
+      "label": "Ext_Arch.bat",
+      "sublabel": "Extraer_Data_Sobres_Cep",
+      "stage": 1,
+      "row": 1,
+      "tag": "ExecuteProcess"
+    },
+    {
+      "id": "staging_bat_out",
+      "type": "security",
+      "label": "tmp_sorter_load.txt",
+      "sublabel": "TEMP.CCH-DWH-QA",
+      "stage": 2,
+      "row": 0,
+      "tag": "salida .bat"
+    },
+    {
+      "id": "staging_ssis_in",
+      "type": "cloud",
+      "label": "Tmp_Sorter_Load.log",
+      "sublabel": "ruta OneDrive MSI",
+      "stage": 2,
+      "row": 2,
+      "tag": "entrada SSIS"
+    },
+    {
+      "id": "ssis_flow",
+      "type": "messagebus",
+      "label": "DT_Sobres_Cep",
+      "sublabel": "FF_Tmp -> OLEDB_Load",
+      "stage": 3,
+      "row": 1,
+      "tag": "Data Flow"
+    },
+    {
+      "id": "tb_tmp",
+      "type": "database",
+      "label": "TB_Sorter_TMP",
+      "sublabel": "DWH_SORTER_CCH",
+      "stage": 4,
+      "row": 0,
+      "tag": "tabla dbo"
+    },
+    {
+      "id": "sp_ins",
+      "type": "backend",
+      "label": "SP_Ins_Sorter",
+      "sublabel": "SP_Ins_Sorter_Sobres_Cep",
+      "stage": 4,
+      "row": 2,
+      "tag": "SQL Task"
+    }
+  ],
+  "flows": [
+    {
+      "id": "smb-copy",
+      "from": "sorter_log",
+      "to": "ext_bat",
+      "label": "HOST_REPORT_FTP_NUEVO",
+      "classification": "lectura SMB",
+      "variant": "emphasis",
+      "labelAt": [208, 218]
+    },
+    {
+      "id": "bat-write",
+      "from": "ext_bat",
+      "to": "staging_bat_out",
+      "label": "copia local",
+      "classification": "archivo txt",
+      "variant": "default"
+    },
+    {
+      "id": "path-mismatch",
+      "from": "staging_bat_out",
+      "to": "staging_ssis_in",
+      "label": "ruta distinta",
+      "classification": "sin vínculo?",
+      "variant": "security",
+      "labelAt": [530, 271]
+    },
+    {
+      "id": "flat-file-read",
+      "from": "staging_ssis_in",
+      "to": "ssis_flow",
+      "label": "archivo plano",
+      "classification": "filas crudas",
+      "variant": "emphasis"
+    },
+    {
+      "id": "oledb-insert",
+      "from": "ssis_flow",
+      "to": "tb_tmp",
+      "label": "inserción OLE DB",
+      "classification": "carga staging",
+      "variant": "emphasis"
+    },
+    {
+      "id": "exec-sp",
+      "from": "tb_tmp",
+      "to": "sp_ins",
+      "label": "exec SP_Ins_Sorter",
+      "classification": "poscarga",
+      "variant": "dashed",
+      "labelAt": [960, 271]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Ruta principal de datos",
+      "items": [
+        "Ext_Arch.bat calcula la fecha de ayer (DD) contemplando cambios de mes y años bisiestos",
+        "DT_Sobres_Cep lee el archivo plano y carga las filas en [dbo].[TB_Sorter_TMP]",
+        "SP_Ins_Sorter_Sobres_Cep ejecuta exec SP_Ins_Sorter en DWH_SORTER_CCH"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Riesgos operativos detectados",
+      "items": [
+        "Ext_Arch.bat escribe en C:\\Users\\TEMP.CCH-DWH-QA\\Desktop\\sorter\\tmp_sorter_load.txt",
+        "Package.dtsx lee C:\\Users\\MSI\\OneDrive\\Escritorio\\Etl_Sorter_Carga_Logs\\Tmp_Sorter_Load.log",
+        "Ext_Arch.bat termina con pause, lo que puede bloquear ejecuciones desatendidas"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Conexiones y variables",
+      "items": [
+        "Servidor origen (argumento): 10.88.23.27 (\\Logs\\Export\\HOST_REPORT_FTP_NUEVO_<DAY>.log)",
+        "SQL Server destino: 10.200.7.110 / catálogo DWH_SORTER_CCH (SQLNCLI11.1)",
+        "Variable de usuario declarada en SSIS: User::Var_Num_Arch"
+      ]
+    }
+  ]
+}
