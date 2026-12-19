@@ -12,13 +12,13 @@
       {
         "id": "extract-path",
         "label": "Extracción y staging",
-        "focus": ["sorter_log", "ext_bat", "staging_bat_out", "staging_ssis_in"],
-        "note": "Copia diaria del log D-1 desde 10.88.23.27 y discrepancia de rutas entre el script .bat y SSIS."
+        "focus": ["sorter_log", "ext_bat", "staging_file"],
+        "note": "Copia diaria del log D-1 desde 10.88.23.27 hacia el archivo local de staging."
       },
       {
         "id": "load-path",
         "label": "Carga SSIS y SP",
-        "focus": ["staging_ssis_in", "ssis_flow", "tb_tmp", "sp_ins"],
+        "focus": ["staging_file", "ssis_flow", "tb_tmp", "sp_ins"],
         "note": "Ingesta del archivo plano en DWH_SORTER_CCH.dbo.TB_Sorter_TMP y ejecución posterior de SP_Ins_Sorter."
       }
     ]
@@ -50,22 +50,13 @@
       "tag": "ExecuteProcess"
     },
     {
-      "id": "staging_bat_out",
-      "type": "security",
-      "label": "tmp_sorter_load.txt",
-      "sublabel": "TEMP.CCH-DWH-QA",
-      "stage": 2,
-      "row": 0,
-      "tag": "salida .bat"
-    },
-    {
-      "id": "staging_ssis_in",
+      "id": "staging_file",
       "type": "cloud",
       "label": "Tmp_Sorter_Load.log",
-      "sublabel": "ruta OneDrive MSI",
+      "sublabel": "archivo staging local",
       "stage": 2,
-      "row": 2,
-      "tag": "entrada SSIS"
+      "row": 1,
+      "tag": "archivo plano"
     },
     {
       "id": "ssis_flow",
@@ -108,27 +99,20 @@
     {
       "id": "bat-write",
       "from": "ext_bat",
-      "to": "staging_bat_out",
+      "to": "staging_file",
       "label": "copia local",
-      "classification": "archivo txt",
-      "variant": "default"
-    },
-    {
-      "id": "path-mismatch",
-      "from": "staging_bat_out",
-      "to": "staging_ssis_in",
-      "label": "ruta distinta",
-      "classification": "sin vínculo?",
-      "variant": "security",
-      "labelAt": [530, 271]
+      "classification": "log D-1",
+      "variant": "default",
+      "labelAt": [422, 218]
     },
     {
       "id": "flat-file-read",
-      "from": "staging_ssis_in",
+      "from": "staging_file",
       "to": "ssis_flow",
       "label": "archivo plano",
       "classification": "filas crudas",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "labelAt": [638, 218]
     },
     {
       "id": "oledb-insert",
@@ -156,15 +140,6 @@
         "Ext_Arch.bat calcula la fecha de ayer (DD) contemplando cambios de mes y años bisiestos",
         "DT_Sobres_Cep lee el archivo plano y carga las filas en [dbo].[TB_Sorter_TMP]",
         "SP_Ins_Sorter_Sobres_Cep ejecuta exec SP_Ins_Sorter en DWH_SORTER_CCH"
-      ]
-    },
-    {
-      "dot": "rose",
-      "title": "Riesgos operativos detectados",
-      "items": [
-        "Ext_Arch.bat escribe en C:\\Users\\TEMP.CCH-DWH-QA\\Desktop\\sorter\\tmp_sorter_load.txt",
-        "Package.dtsx lee C:\\Users\\MSI\\OneDrive\\Escritorio\\Etl_Sorter_Carga_Logs\\Tmp_Sorter_Load.log",
-        "Ext_Arch.bat termina con pause, lo que puede bloquear ejecuciones desatendidas"
       ]
     },
     {
