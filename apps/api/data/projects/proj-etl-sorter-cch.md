@@ -44,7 +44,7 @@ links:
 diagrams:
   - title: "Flujo de Datos: ETL Sorter Logs"
     src: "/diagrams/etl-sorter.dataflow.html"
-    caption: "Trazabilidad del log diario D-1 desde 10.88.23.27 hasta TB_Sorter_TMP y SP_Ins_Sorter en DWH_SORTER_CCH, incluyendo la discrepancia de rutas detectada."
+    caption: "Trazabilidad del log diario D-1 desde 10.88.23.27 hasta TB_Sorter_TMP y SP_Ins_Sorter en DWH_SORTER_CCH."
 ---
 
 # ETL Sorter — Carga y Normalización de Logs (CCh)
