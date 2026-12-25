@@ -1744,7 +1744,7 @@ if ((window as any).__BIBLIOTECA3D_INITIALIZED__) {
 
             // Helper to evaluate project match against query string
             function matchScore(p) {
-              const fullText = `${p.title} ${p.spineTitle} ${p.category} ${p.subtitle} ${p.description} ${p.stack.join(' ')}`.toLowerCase();
+              const fullText = `${p.title} ${p.spineTitle} ${p.category} ${p.subtitle} ${p.description} ${p.stack.join(' ')} ${(p.tags || []).join(' ')}`.toLowerCase();
               
               // Exact full phrase
               if (fullText.includes(q)) return 2;

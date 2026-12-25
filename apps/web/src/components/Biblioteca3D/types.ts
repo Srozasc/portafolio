@@ -53,6 +53,7 @@ export interface ProjectCatalogEntry {
   spineTitle: string;
   subtitle: string;
   description: string;
+  tags: string[];
   stack: string[];
   /** Hex color as a Three.js-friendly integer (0xRRGGBB). */
   color: number;
