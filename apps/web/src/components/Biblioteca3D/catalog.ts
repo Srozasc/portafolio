@@ -123,6 +123,7 @@ export function buildCatalog(projects: readonly ProjectEntry[]): ProjectCatalogE
       spineTitle: deriveSpineTitle(firstStack),
       subtitle: firstSentence(project.summary_es),
       description: project.summary_es,
+      tags: project.tags,
       stack: project.stack_es,
       color: LEATHER_PALETTE[i % LEATHER_PALETTE.length],
       goldAccent: true,

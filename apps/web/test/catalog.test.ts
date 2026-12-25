@@ -33,4 +33,14 @@ describe('buildCatalog', () => {
     expect(catalog).toHaveLength(1);
     expect(catalog[0].link).toBe('/proyectos/proj-portafolio-rag/index.html?from=biblioteca');
   });
+
+  it('preserves project tags so Biblioteca 3D chip queries like ci-cd match', () => {
+    const catalog = buildCatalog([
+      makeProject({
+        slug: 'proj-flashdrop',
+        tags: ['microservices', 'ci-cd', 'docker'],
+      }),
+    ]);
+    expect(catalog[0].tags).toEqual(['microservices', 'ci-cd', 'docker']);
+  });
 });
