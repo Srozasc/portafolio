@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flujo CI/CD de FlashDrop",
+    "subtitle": "Workflows por servicio en GitHub Actions y deploy.yml reutilizable con rollback automático",
+    "output": "docs/diagrams/flashdrop-cicd.workflow.html",
+    "animation": "none",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "ci-gates",
+        "label": "Filtros y CI",
+        "focus": ["push", "paths", "ci_build", "ci_gate"],
+        "note": "Solo se compila y testea el servicio o app modificado según filtros de paths en .github/workflows/."
+      },
+      {
+        "id": "cd-deploy",
+        "label": "Deploy y migraciones",
+        "focus": ["ci_gate", "deploy_env", "migrate_health"],
+        "note": "deploy.yml despliega el SHA exacto probado por CI con clave SSH verificada, migraciones y health check."
+      },
+      {
+        "id": "rollback-path",
+        "label": "Falla y rollback",
+        "focus": ["ci_gate", "ci_fail", "migrate_health", "rollback", "deploy_env"],
+        "note": "Si falla CI se bloquea el CD; si falla el health check o la verificación del esquema, vuelve a la versión anterior."
+      }
+    ]
+  },
+  "lanes": [
+    { "id": "repo", "label": "Repositorio" },
+    { "id": "ci", "label": "CI por servicio" },
+    { "id": "cd", "label": "CD · deploy.yml" },
+    { "id": "exceptions", "label": "Falla y rollback", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "change", "label": "Cambio", "fromCol": 0, "toCol": 1 },
+    { "id": "verify", "label": "CI", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "promote", "label": "Deploy y control", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "ci_checks", "label": "Validación bloqueante", "lane": "ci", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "recovery", "label": "Recuperación", "lane": "exceptions", "fromCol": 3, "toCol": 5, "variant": "security" }
+  ],
+  "mainPath": ["push", "paths", "ci_build", "ci_gate", "deploy_env", "migrate_health"],
+  "nodes": [
+    { "id": "push", "lane": "repo", "col": 0, "type": "frontend", "label": "Push / PR", "sublabel": "main · 17 workflows" },
+    { "id": "paths", "lane": "repo", "col": 1, "type": "messagebus", "label": "Filtro paths", "sublabel": "por servicio / app" },
+    { "id": "ci_build", "lane": "ci", "col": 2, "type": "backend", "label": "Build y tests", "sublabel": "Gradle / Maven / pnpm", "tag": "SHA exacto" },
+    { "id": "ci_gate", "lane": "ci", "col": 3, "type": "security", "label": "CI verde", "sublabel": "habilita CD", "tag": "bloqueante" },
+    { "id": "deploy_env", "lane": "cd", "col": 4, "type": "cloud", "label": "Deploy SHA", "sublabel": "env dev · SSH pin", "tag": "deploy.yml" },
+    { "id": "migrate_health", "lane": "cd", "col": 5, "type": "database", "label": "Verificar", "sublabel": "migraciones + health" },
+    { "id": "ci_fail", "lane": "exceptions", "col": 2, "type": "security", "label": "Detiene CD", "sublabel": "CI fallida" },
+    { "id": "rollback", "lane": "exceptions", "col": 4, "width": 68, "type": "messagebus", "label": "Rollback", "sublabel": "versión anterior", "tag": "automático" }
+  ],
+  "edges": [
+    { "from": "push", "to": "paths" },
+    { "from": "paths", "to": "ci_build", "label": "dispara CI", "variant": "emphasis", "route": "drop", "fromSide": "bottom", "toSide": "top" },
+    { "from": "ci_build", "to": "ci_gate" },
+    { "from": "ci_gate", "to": "deploy_env", "label": "SHA OK", "variant": "emphasis", "route": "drop", "fromSide": "bottom", "toSide": "top", "labelDy": 18 },
+    { "from": "deploy_env", "to": "migrate_health" },
+    { "from": "ci_gate", "to": "ci_fail", "label": "falla", "variant": "security", "role": "error", "route": "drop", "fromSide": "bottom", "toSide": "top" },
+    { "from": "migrate_health", "to": "rollback", "label": "error", "variant": "security", "role": "error", "route": "outside-right", "fromSide": "right", "toSide": "right" },
+    { "from": "rollback", "to": "deploy_env", "label": "restaura", "variant": "dashed", "role": "return", "route": "return-left", "fromSide": "left", "toSide": "left" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "CI aislada por componente",
+      "items": [
+        "Workflows separados para auth, catalog, orders, delivery, reviews, gateway, web y support-portal",
+        "Filtros por paths para ejecutar solo los builds y tests del componente modificado",
+        "Incluye deploy-scripts-ci.yml para validar los propios scripts de despliegue"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "CD reutilizable (deploy.yml)",
+      "items": [
+        "Despliega el SHA exacto validado en CI (no origin/main)",
+        "Verifica VPS_SSH_FINGERPRINT antes de conectar y registra el deploy en environment dev",
+        "Aplica y valida migraciones en cada despliegue; web-cd.yml publica apps/web en S3"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Recuperación automática",
+      "items": [
+        "Una CI en rojo bloquea la promoción a CD",
+        "Si falla el health check o la verificación del esquema, deploy.yml revierte a la versión anterior"
+      ]
+    }
+  ]
+}
