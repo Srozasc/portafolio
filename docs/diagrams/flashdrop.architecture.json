@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura de FlashDrop",
+    "subtitle": "5 microservicios hexagonales Spring Boot, API Gateway Fastify y 2 apps React 19 sobre FloCI",
+    "output": "docs/diagrams/flashdrop.architecture.html",
+    "viewBox": [1000, 600],
+    "animation": "none",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "public-traffic",
+        "label": "Tráfico público",
+        "focus": ["mobile", "web", "gateway", "redis", "auth", "catalog", "delivery", "reviews", "orders"],
+        "note": "Clientes web y móvil ingresan por el API Gateway Fastify (:3000) con validación JWT/JWKS y rate-limiting en Redis."
+      },
+      {
+        "id": "support-ops",
+        "label": "Portal de soporte OPS",
+        "focus": ["support", "orders", "pg"],
+        "note": "El portal OPS V1 consulta y opera pedidos, repartidores y restaurantes vía /api/internal/support/* con X-Internal-Api-Key."
+      },
+      {
+        "id": "observability-data",
+        "label": "Datos y observabilidad",
+        "focus": ["obs", "gateway", "auth", "catalog", "delivery", "reviews", "orders", "pg"],
+        "note": "Métricas Prometheus, logs JSON y tracing X-Request-Id, con 5 bases PostgreSQL aisladas por servicio."
+      }
+    ]
+  },
+  "components": [
+    { "id": "mobile", "type": "external", "label": "App Mobile", "sublabel": "Flutter", "pos": [180, 44], "size": [140, 56] },
+    { "id": "web", "type": "frontend", "label": "apps/web", "sublabel": "React 19 · S3", "pos": [380, 44], "size": [140, 56] },
+    { "id": "support", "type": "frontend", "label": "Support Portal", "sublabel": "OPS V1 · SQLite", "pos": [732, 44], "size": [150, 56] },
+    { "id": "obs", "type": "cloud", "label": "Observabilidad", "sublabel": "Prometheus · Grafana", "pos": [40, 186], "size": [160, 58] },
+    { "id": "gateway", "type": "security", "label": "API Gateway", "sublabel": "Fastify 5 :3000", "pos": [310, 185], "size": [170, 60], "tag": "JWT / JWKS" },
+    { "id": "redis", "type": "database", "label": "Redis 7", "sublabel": "caché / rate-limit", "pos": [540, 186], "size": [135, 58] },
+    { "id": "auth", "type": "backend", "label": "Auth Service", "sublabel": "Gradle :8081", "pos": [40, 344], "size": [135, 60] },
+    { "id": "catalog", "type": "backend", "label": "Catalog Service", "sublabel": "Gradle :8082", "pos": [215, 344], "size": [135, 60] },
+    { "id": "delivery", "type": "backend", "label": "Delivery Service", "sublabel": "Gradle :8084", "pos": [390, 344], "size": [135, 60] },
+    { "id": "reviews", "type": "backend", "label": "Reviews Service", "sublabel": "Gradle :8085", "pos": [565, 344], "size": [135, 60] },
+    { "id": "orders", "type": "backend", "label": "Orders Service", "sublabel": "Maven :8083", "pos": [740, 344], "size": [134, 60] },
+    { "id": "pg", "type": "database", "label": "PostgreSQL 16 (RDS)", "sublabel": "5 bases aisladas por dominio", "pos": [315, 488], "size": [285, 60] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "FloCI (red interna floci_default)", "wraps": ["gateway", "redis", "auth", "catalog", "delivery", "reviews", "orders", "pg"], "pad": 20 },
+    { "kind": "security-group", "label": "Microservicios hexagonales · Java 21 / Spring Boot 3", "wraps": ["auth", "catalog", "delivery", "reviews", "orders"], "pad": 12 }
+  ],
+  "connections": [
+    { "id": "mobile-to-gw", "from": "mobile", "to": "gateway", "label": "HTTPS", "variant": "emphasis", "fromSide": "bottom", "toSide": "top" },
+    { "id": "web-to-gw", "from": "web", "to": "gateway", "label": "REST / JWT", "variant": "emphasis", "fromSide": "bottom", "toSide": "top" },
+    { "id": "obs-scrape", "from": "obs", "to": "gateway", "label": "/metrics", "variant": "dashed", "fromSide": "right", "toSide": "left" },
+    { "id": "gw-redis", "from": "gateway", "to": "redis", "label": "rate-limit", "fromSide": "right", "toSide": "left" },
+    { "id": "gw-auth", "from": "gateway", "to": "auth", "fromSide": "bottom", "toSide": "top" },
+    { "id": "gw-catalog", "from": "gateway", "to": "catalog", "fromSide": "bottom", "toSide": "top" },
+    { "id": "gw-delivery", "from": "gateway", "to": "delivery", "fromSide": "bottom", "toSide": "top" },
+    { "id": "gw-reviews", "from": "gateway", "to": "reviews", "fromSide": "bottom", "toSide": "top" },
+    { "id": "gw-orders", "from": "gateway", "to": "orders", "fromSide": "bottom", "toSide": "top" },
+    { "id": "support-orders", "from": "support", "to": "orders", "label": "X-Internal-Api-Key", "variant": "security", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [807, 215] },
+    { "id": "delivery-pg", "from": "delivery", "to": "pg", "label": "SQL aislado", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [458, 448] }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Entrada y aplicaciones",
+      "items": [
+        "API Gateway Fastify 5 (:3000) con validación JWT/JWKS, CORS, rate-limiting y circuit breakers",
+        "apps/web (React 19 + Vite 8 + Tailwind CSS v4) publicada en S3 para Cliente, Mi Tienda y Repartidor",
+        "apps/support-portal (OPS V1, React 19 + Express + SQLite) sobre /api/internal/support/*"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Microservicios y persistencia",
+      "items": [
+        "5 servicios Spring Boot 3 / Java 21 con arquitectura hexagonal y contratos OpenAPI",
+        "Módulo compartido shared-observability (logging JSON, X-Request-Id y catálogo de errores)",
+        "5 bases PostgreSQL 16 independientes con usuarios de mínimo privilegio (<servicio>_app)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "CI/CD y observabilidad",
+      "items": [
+        "17 workflows de GitHub Actions por servicio y app con filtros de paths",
+        "deploy.yml reutilizable: despliega el SHA probado en CI, verifica migraciones y hace rollback automático",
+        "Prometheus, Grafana y Dozzle integrados en docker-compose.stack.yml"
+      ]
+    }
+  ]
+}
