@@ -19,9 +19,10 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from backend.api.rate_limit import SlidingWindowRateLimiter
 from backend.api.schemas import ChatRequest, ProjectsChatRequest
 from backend.services.chat_service import ChatService
 
@@ -39,12 +40,36 @@ def _get_chat_service() -> ChatService:
     return app.state.chat_service
 
 
+def _get_chat_rate_limiter(request: Request) -> SlidingWindowRateLimiter:
+    """Resolve the chat rate limiter from app.state, initializing per app."""
+    limiter = getattr(request.app.state, "chat_rate_limiter", None)
+    if limiter is None:
+        limiter = SlidingWindowRateLimiter()
+        request.app.state.chat_rate_limiter = limiter
+    return limiter
+
+
+def _check_rate_limit(
+    request: Request,
+    limiter: SlidingWindowRateLimiter = Depends(_get_chat_rate_limiter),
+) -> None:
+    """Enforce per-client-IP rate limit on public chat endpoints."""
+    client_ip = request.client.host if request.client else "unknown"
+    allowed, retry_after = limiter.allow(client_ip)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="RATE_LIMITED: Too many requests. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
 # ---------------------------------------------------------------------------
 # Phase 1: HiRag15k baseline (single-collection)
 # ---------------------------------------------------------------------------
 
 
-@router.post("/chat/stream")
+@router.post("/chat/stream", dependencies=[Depends(_check_rate_limit)])
 async def chat_stream(
     body: ChatRequest,
     service: ChatService = Depends(_get_chat_service),
@@ -78,7 +103,7 @@ async def chat_stream(
 # ---------------------------------------------------------------------------
 
 
-@router.post("/chat/stream-projects")
+@router.post("/chat/stream-projects", dependencies=[Depends(_check_rate_limit)])
 async def chat_stream_projects(
     body: ProjectsChatRequest,
     service: ChatService = Depends(_get_chat_service),

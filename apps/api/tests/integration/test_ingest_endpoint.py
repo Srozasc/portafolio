@@ -65,20 +65,31 @@ def make_ingest_test_app(chroma_dir: Path, data_dir: Path) -> tuple[FastAPI, Tes
 
     app.dependency_overrides[_get_ingest_service] = _override_ingest_service
 
-    # Patch DATA_DIR for path sandbox
+    # Patch DATA_DIR and ADMIN_API_KEY for path sandbox + admin auth
     original_data_dir = os.environ.get("DATA_DIR")
+    original_admin_key = os.environ.get("ADMIN_API_KEY")
     os.environ["DATA_DIR"] = str(data_dir)
+    os.environ["ADMIN_API_KEY"] = "test-admin-key"
 
     app.include_router(ingest_router)
 
-    client = TestClient(app, raise_server_exceptions=False)
+    client = TestClient(
+        app,
+        raise_server_exceptions=False,
+        headers={"X-Admin-Key": "test-admin-key"},
+    )
 
-    return client, lambda: (
-        app.dependency_overrides.clear(),
+    def _cleanup():
+        app.dependency_overrides.clear()
         os.environ.update(
             {"DATA_DIR": original_data_dir} if original_data_dir else {"DATA_DIR": "./data"}
-        ),
-    )
+        )
+        if original_admin_key is None:
+            os.environ.pop("ADMIN_API_KEY", None)
+        else:
+            os.environ["ADMIN_API_KEY"] = original_admin_key
+
+    return client, _cleanup
 
 
 # ---------------------------------------------------------------------------

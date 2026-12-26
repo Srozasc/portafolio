@@ -35,6 +35,18 @@ class IngestResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Security bounds for public chat inputs
+# ---------------------------------------------------------------------------
+
+MAX_QUESTION_LENGTH = 1000
+MAX_HISTORY_TURNS = 12
+MAX_HISTORY_CONTENT_LENGTH = 2000
+MAX_SESSION_ID_LENGTH = 128
+MAX_PROJECT_SLUG_LENGTH = 128
+PROJECT_SLUG_PATTERN = r"^[a-z0-9][a-z0-9-]*$"
+
+
+# ---------------------------------------------------------------------------
 # Chat (Phase 1: HiRag15k baseline)
 # ---------------------------------------------------------------------------
 
@@ -42,9 +54,15 @@ class IngestResponse(BaseModel):
 class ChatRequest(BaseModel):
     """POST /api/chat/stream request body."""
 
-    question: str = Field(..., min_length=1, description="User question (non-empty string).")
+    question: str = Field(
+        ...,
+        min_length=1,
+        max_length=MAX_QUESTION_LENGTH,
+        description="User question (non-empty string).",
+    )
     collection: str | None = Field(
         default=None,
+        max_length=MAX_PROJECT_SLUG_LENGTH,
         description="Optional explicit collection name.",
     )
 
@@ -58,13 +76,18 @@ class ChatTurn(BaseModel):
     """One turn of a multi-turn conversation."""
 
     role: Literal["user", "assistant"]
-    content: str
+    content: str = Field(..., max_length=MAX_HISTORY_CONTENT_LENGTH)
 
 
 class ProjectsChatRequest(BaseModel):
     """POST /api/chat/stream-projects request body."""
 
-    question: str = Field(..., min_length=1, description="User question (non-empty string).")
+    question: str = Field(
+        ...,
+        min_length=1,
+        max_length=MAX_QUESTION_LENGTH,
+        description="User question (non-empty string).",
+    )
     lang: Literal["es", "en"] = Field(
         default="es",
         description="Response language (controls the system prompt and the "
@@ -72,15 +95,19 @@ class ProjectsChatRequest(BaseModel):
     )
     session_id: str | None = Field(
         default=None,
+        max_length=MAX_SESSION_ID_LENGTH,
         description="Optional client-provided session id (for future use).",
     )
     history: list[ChatTurn] = Field(
         default_factory=list,
+        max_length=MAX_HISTORY_TURNS,
         description="Optional recent conversation turns (most recent last). "
         "Used for pronoun resolution (e.g. 'el primero').",
     )
     project_slug: str | None = Field(
         default=None,
+        max_length=MAX_PROJECT_SLUG_LENGTH,
+        pattern=PROJECT_SLUG_PATTERN,
         description=(
             "Slug of the project the visitor is currently viewing, if any. "
             "Used by the router as a hint when the question is ambiguous "

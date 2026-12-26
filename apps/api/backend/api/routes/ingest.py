@@ -9,10 +9,10 @@ MAX_INGEST_BYTES is also enforced at the route layer (per Decision 5).
 
 from __future__ import annotations
 
-import os
+import hmac
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 
 from backend.api.schemas import IngestRequest, IngestResponse
 from backend.config import Settings
@@ -33,14 +33,16 @@ def _get_ingest_service() -> IngestService:
 @router.post("/ingest", response_model=IngestResponse)
 async def ingest_file(
     body: IngestRequest,
+    x_admin_key: str | None = Header(default=None, alias="X-Admin-Key"),
     service: IngestService = Depends(_get_ingest_service),
     settings: Settings = Depends(lambda: Settings()),
 ) -> IngestResponse:
     """Ingest a markdown file into ChromaDB.
 
     Pre-flight checks (before any file I/O or service call):
-      1. Resolve the path (relative to CWD or absolute).
-      2. Reject symlinks (R1-W1).
+      0. Require ADMIN_API_KEY configured (fail-closed) and matching X-Admin-Key header.
+      1. Reject symlinks BEFORE resolving the path (R1-W1).
+      2. Resolve the path (relative to CWD or absolute).
       3. Reject paths outside DATA_DIR (R1-W1).
       4. Check file exists → 404 FILE_NOT_FOUND.
       5. Check extension is .md/.markdown → 415 UNSUPPORTED_EXTENSION.
@@ -49,24 +51,36 @@ async def ingest_file(
     On success: calls service.ingest_file() and returns 200 with IngestResponse.
     On service exceptions: re-raises so global exception handlers translate them.
     """
+    configured_key = settings.ADMIN_API_KEY
+    if not configured_key:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="INGEST_DISABLED: ADMIN_API_KEY is not configured",
+        )
+    if not x_admin_key or not hmac.compare_digest(x_admin_key, configured_key):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="UNAUTHORIZED: invalid or missing X-Admin-Key",
+        )
+
     file_path = body.file_path
     collection_override = body.collection
 
     # --- R1-W1: path sandboxing ---
+    raw_path = Path(file_path)
+    if raw_path.is_symlink():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="PATH_OUTSIDE_DATA_DIR: symlinks are not allowed",
+        )
+
     try:
-        resolved = Path(file_path).resolve()
+        resolved = raw_path.resolve()
     except Exception:
         # Could not resolve (e.g. invalid path on Windows)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="FILE_NOT_FOUND: could not resolve file path",
-        )
-
-    # Reject symlinks
-    if os.path.islink(resolved):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="PATH_OUTSIDE_DATA_DIR: symlinks are not allowed",
         )
 
     # Enforce path is inside DATA_DIR
