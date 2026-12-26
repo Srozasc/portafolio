@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Flujo de datos: ETL PDA Entregas y Devoluciones",
+    "subtitle": "Paquetes SSIS ETL_Archivos_PDA_V1.3 hacia DWH_PDA_CCH",
+    "output": "docs/diagrams/etl-pda.dataflow.html",
+    "viewBox": [1080, 520],
+    "animation": "none",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "sftp-ingest",
+        "label": "Ingesta SFTP y control",
+        "focus": ["sftp_sisve", "ssis_ent", "ssis_dev", "reg_log"],
+        "note": "Descarga desde SFTP de SISVE - PDA con asignación de correlativo CORR y control de archivos ya procesados."
+      },
+      {
+        "id": "parse-validate",
+        "label": "Parseo y validación",
+        "focus": ["vw_tmp", "tb_tmp", "tb_rechazo"],
+        "note": "Parseo posicional de ~38 campos (GPS, IMEI, receptor, fotos) y separación entre staging válido y rechazos."
+      },
+      {
+        "id": "dwh-load",
+        "label": "Consolidación DWH",
+        "focus": ["tb_tmp", "sp_ent", "sp_dev"],
+        "note": "Carga final diferenciada para entregas y devoluciones mediante stored procedures en DWH_PDA_CCH."
+      }
+    ]
+  },
+  "stages": [
+    { "label": "Origen" },
+    { "label": "Transferencia" },
+    { "label": "Staging" },
+    { "label": "Validación" },
+    { "label": "Carga DWH" }
+  ],
+  "nodes": [
+    {
+      "id": "sftp_sisve",
+      "type": "external",
+      "label": "SFTP SISVE - PDA",
+      "sublabel": "SISVE / ALERTRAN",
+      "stage": 0,
+      "row": 1,
+      "tag": "ancho fijo"
+    },
+    {
+      "id": "ssis_ent",
+      "type": "backend",
+      "label": "SSIS Entregas",
+      "sublabel": "Ent_PDA V1.3",
+      "stage": 1,
+      "row": 0,
+      "tag": "SSIS V1.3"
+    },
+    {
+      "id": "ssis_dev",
+      "type": "backend",
+      "label": "SSIS Devoluciones",
+      "sublabel": "Dev_PDA V1.3",
+      "stage": 1,
+      "row": 2,
+      "tag": "SSIS V1.3"
+    },
+    {
+      "id": "reg_log",
+      "type": "database",
+      "label": "TB_PDA_Registro_LOG",
+      "sublabel": "control de lote",
+      "stage": 2,
+      "row": 0,
+      "tag": "CORR"
+    },
+    {
+      "id": "vw_tmp",
+      "type": "messagebus",
+      "label": "VW_Pda_Tmp",
+      "sublabel": "parseo ~38 campos",
+      "stage": 2,
+      "row": 2,
+      "tag": "SUBSTRING"
+    },
+    {
+      "id": "tb_tmp",
+      "type": "database",
+      "label": "TB_PDA_Temporal",
+      "sublabel": "staging validado",
+      "stage": 3,
+      "row": 0,
+      "tag": "SP_Carga_temp"
+    },
+    {
+      "id": "tb_rechazo",
+      "type": "security",
+      "label": "TB_PDA_Rechazo",
+      "sublabel": "calidad de datos",
+      "stage": 3,
+      "row": 2,
+      "tag": "rechazos"
+    },
+    {
+      "id": "sp_ent",
+      "type": "backend",
+      "label": "SP Entregas",
+      "sublabel": "DWH_PDA_CCH",
+      "stage": 4,
+      "row": 0,
+      "tag": "entregas"
+    },
+    {
+      "id": "sp_dev",
+      "type": "backend",
+      "label": "SP Devoluciones",
+      "sublabel": "DWH_PDA_CCH",
+      "stage": 4,
+      "row": 2,
+      "tag": "devoluciones"
+    }
+  ],
+  "flows": [
+    {
+      "id": "sftp-to-ent",
+      "from": "sftp_sisve",
+      "to": "ssis_ent",
+      "label": "entregas",
+      "classification": "SFTP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sftp-to-dev",
+      "from": "sftp_sisve",
+      "to": "ssis_dev",
+      "label": "devoluciones",
+      "classification": "SFTP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ent-to-log",
+      "from": "ssis_ent",
+      "to": "reg_log",
+      "label": "control lote",
+      "classification": "deduplicación",
+      "variant": "default"
+    },
+    {
+      "id": "dev-to-vw",
+      "from": "ssis_dev",
+      "to": "vw_tmp",
+      "label": "archivo plano",
+      "classification": "ancho fijo",
+      "variant": "emphasis"
+    },
+    {
+      "id": "log-to-tmp",
+      "from": "reg_log",
+      "to": "tb_tmp",
+      "label": "lote válido",
+      "classification": "CORR",
+      "variant": "default",
+      "route": "straight",
+      "labelAt": [638, 128]
+    },
+    {
+      "id": "vw-to-tmp",
+      "from": "vw_tmp",
+      "to": "tb_tmp",
+      "label": "filas parseadas",
+      "classification": "staging",
+      "variant": "emphasis",
+      "labelAt": [638, 271]
+    },
+    {
+      "id": "vw-to-rechazo",
+      "from": "vw_tmp",
+      "to": "tb_rechazo",
+      "label": "rechazos",
+      "classification": "validación",
+      "variant": "dashed",
+      "route": "straight",
+      "labelAt": [638, 412]
+    },
+    {
+      "id": "tmp-to-sp-ent",
+      "from": "tb_tmp",
+      "to": "sp_ent",
+      "label": "entregas",
+      "classification": "consolidación",
+      "variant": "emphasis",
+      "route": "straight",
+      "labelAt": [853, 128]
+    },
+    {
+      "id": "tmp-to-sp-dev",
+      "from": "tb_tmp",
+      "to": "sp_dev",
+      "label": "devoluciones",
+      "classification": "consolidación",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Transferencia y trazabilidad",
+      "items": [
+        "Paquetes SSIS separados para entregas (ETL_Archivos_Ent_PDA) y devoluciones (ETL_Archivos_Dev_PDA)",
+        "Descarga automatizada desde SFTP de SISVE - PDA con respaldo remoto y limpieza local",
+        "Control de archivos ya procesados y correlativo CORR en TB_PDA_Registro_LOG"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Parseo posicional (VW_Pda_Tmp)",
+      "items": [
+        "Descomposición mediante SUBSTRING de archivos de ancho fijo (SISVE y ALERTRAN)",
+        "~38 campos extraídos: evento, perfil, IMEI, GPS, fechas, envío, receptor y fotos",
+        "Separación explícita entre staging válido (TB_PDA_Temporal) y rechazos (TB_PDA_Rechazo)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Consolidación en DWH_PDA_CCH",
+      "items": [
+        "SP_Carga_temp_PDA valida y prepara los registros en staging",
+        "SP_Carga_Entregas_PDA consolida el flujo de entregas",
+        "SP_Carga_Devoluciones_PDA consolida el flujo de devoluciones"
+      ]
+    }
+  ]
+}
