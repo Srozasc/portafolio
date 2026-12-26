@@ -39,6 +39,10 @@ links:
   repo: null
   demo: null
   case_study: null
+diagrams:
+  - title: "Flujo de Datos: ETL PDA Entregas y Devoluciones"
+    src: "/diagrams/etl-pda.dataflow.html"
+    caption: "Ingesta SFTP de archivos de ancho fijo (SISVE y ALERTRAN), parseo en VW_Pda_Tmp, validación en staging y consolidación en DWH_PDA_CCH."
 ---
 
 # ETL PDA — Ingesta de Entregas y Devoluciones (CCh)
