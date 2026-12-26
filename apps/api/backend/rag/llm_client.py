@@ -45,6 +45,9 @@ class LLMClient:
         api_key: str,
         model: str,
         client: openai.OpenAI | None = None,
+        *,
+        default_max_tokens: int = 512,
+        timeout: float = 30.0,
     ) -> None:
         """Initialise the LLM client.
 
@@ -57,13 +60,22 @@ class LLMClient:
                     provided, ``base_url`` and ``api_key`` are ignored.
                     Used by tests to inject a mock; production code
                     passes None.
+            default_max_tokens: Upper bound on generated tokens per response.
+            timeout: Request timeout in seconds passed to openai.OpenAI.
         """
         if client is None:
-            client = openai.OpenAI(base_url=base_url, api_key=api_key)
+            client = openai.OpenAI(base_url=base_url, api_key=api_key, timeout=timeout)
         self._client = client
         self.model = model
+        self._default_max_tokens = default_max_tokens
 
-    def stream_chat(self, system: str, user: str) -> Iterator[str]:
+    def stream_chat(
+        self,
+        system: str,
+        user: str,
+        *,
+        max_tokens: int | None = None,
+    ) -> Iterator[str]:
         """Stream chat completion tokens.
 
         Yields token deltas from the LLM. On mid-stream failure,
@@ -72,6 +84,7 @@ class LLMClient:
         Args:
             system: System prompt string.
             user: User message string.
+            max_tokens: Optional override for the per-response token cap.
 
         Yields:
             Token delta strings (content from each streaming chunk).
@@ -84,12 +97,14 @@ class LLMClient:
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ]
+        effective_max_tokens = self._default_max_tokens if max_tokens is None else max_tokens
 
         try:
             stream = self._client.chat.completions.create(
                 model=self.model,
                 messages=messages,
                 stream=True,
+                max_tokens=effective_max_tokens,
             )
         except Exception as exc:
             # Connection failure before first byte.

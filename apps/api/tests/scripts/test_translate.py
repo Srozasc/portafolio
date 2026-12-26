@@ -129,7 +129,7 @@ class TestLLMClientConstructor:
         with patch("openai.OpenAI") as mock_cls:
             mock_cls.return_value = MagicMock()
             LLMClient(base_url="x", api_key="y", model="z")
-            mock_cls.assert_called_once_with(base_url="x", api_key="y")
+            mock_cls.assert_called_once_with(base_url="x", api_key="y", timeout=30.0)
 
     def test_existing_streaming_path_still_works_with_injected_client(self):
         injected = MagicMock()

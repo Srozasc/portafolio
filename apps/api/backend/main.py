@@ -31,6 +31,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.errors import register_exception_handlers
+from backend.api.rate_limit import SlidingWindowRateLimiter
 from backend.api.routes.chat import router as chat_router
 from backend.api.routes.debug import router as debug_router
 from backend.api.routes.health import router as health_router
@@ -67,6 +68,12 @@ async def lifespan(app: FastAPI):
         base_url=settings.LLM_BASE_URL,
         api_key=settings.LLM_API_KEY,
         model=settings.CHAT_MODEL,
+        default_max_tokens=settings.CHAT_MAX_TOKENS,
+        timeout=settings.CHAT_TIMEOUT_SECONDS,
+    )
+    chat_rate_limiter = SlidingWindowRateLimiter(
+        max_requests=settings.CHAT_RATE_LIMIT_REQUESTS,
+        window_seconds=settings.CHAT_RATE_LIMIT_WINDOW_SECONDS,
     )
 
     ingest_service = IngestService(
@@ -85,6 +92,7 @@ async def lifespan(app: FastAPI):
     # Attach to app.state for route access
     app.state.ingest_service = ingest_service
     app.state.chat_service = chat_service
+    app.state.chat_rate_limiter = chat_rate_limiter
     app.state.health_service = health_service
 
     yield
@@ -112,21 +120,24 @@ app = FastAPI(
 # `*.vercel.app` preview deployment, so PR previews from Vercel can hit the
 # backend without enumerating each preview URL in `CORS_ALLOW_ORIGINS`.
 # Production domains must still be listed explicitly in `CORS_ALLOW_ORIGINS`.
+_CORS_ALLOWED_METHODS = ["GET", "POST", "OPTIONS"]
+_CORS_ALLOWED_HEADERS = ["Content-Type"]
+
 settings = Settings()
 if settings.CORS_ALLOW_VERCEL_REGEX:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ALLOW_ORIGINS.split(","),
         allow_origin_regex=r"https://[a-zA-Z0-9-]+\.vercel\.app",
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=_CORS_ALLOWED_METHODS,
+        allow_headers=_CORS_ALLOWED_HEADERS,
     )
 else:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ALLOW_ORIGINS.split(","),
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=_CORS_ALLOWED_METHODS,
+        allow_headers=_CORS_ALLOWED_HEADERS,
     )
 
 # Register error handlers
@@ -136,7 +147,8 @@ register_exception_handlers(app)
 app.include_router(ingest_router)
 app.include_router(chat_router)
 app.include_router(health_router)
-app.include_router(debug_router)
+if settings.ENABLE_DEBUG_ROUTES:
+    app.include_router(debug_router)
 
 # Mount static UI (serves frontend/index.html at /)
 # Narrow except: only file-system errors are expected (frontend/ may not exist

@@ -52,9 +52,14 @@ def envelope(code: str, message: str) -> dict:
     return {"error": code, "message": message}
 
 
-def json_error(code: str, message: str, status_code: int) -> JSONResponse:
+def json_error(
+    code: str,
+    message: str,
+    status_code: int,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
     """Build a JSONResponse with the canonical error envelope."""
-    return JSONResponse(envelope(code, message), status_code=status_code)
+    return JSONResponse(envelope(code, message), status_code=status_code, headers=headers)
 
 
 # ---------------------------------------------------------------------------
@@ -135,12 +140,20 @@ async def _http_exception_handler(request: Request, exc: StarletteHTTPException)
     # Map to our canonical codes where possible
     code_map = {
         400: "INVALID_BODY",
+        401: "UNAUTHORIZED",
+        403: "FORBIDDEN",
         404: "FILE_NOT_FOUND",
         413: "FILE_TOO_LARGE",
         415: "UNSUPPORTED_EXTENSION",
+        429: "RATE_LIMITED",
     }
     code = code_map.get(exc.status_code, "INTERNAL_ERROR")
-    return json_error(code=code, message=exc.detail, status_code=exc.status_code)
+    return json_error(
+        code=code,
+        message=exc.detail,
+        status_code=exc.status_code,
+        headers=getattr(exc, "headers", None),
+    )
 
 
 async def _fastapi_http_exception_handler(request: Request, exc) -> JSONResponse:
@@ -159,6 +172,10 @@ async def _fastapi_http_exception_handler(request: Request, exc) -> JSONResponse
             "AMBIGUOUS_COLLECTION",
             "UNKNOWN_COLLECTION",
             "INVALID_BODY",
+            "RATE_LIMITED",
+            "UNAUTHORIZED",
+            "FORBIDDEN",
+            "INGEST_DISABLED",
         )
         for known in known_codes:
             if detail.startswith(known):
@@ -169,13 +186,21 @@ async def _fastapi_http_exception_handler(request: Request, exc) -> JSONResponse
     if code is None:
         code_map = {
             400: "INVALID_BODY",
+            401: "UNAUTHORIZED",
+            403: "FORBIDDEN",
             404: "FILE_NOT_FOUND",
             413: "FILE_TOO_LARGE",
             415: "UNSUPPORTED_EXTENSION",
+            429: "RATE_LIMITED",
         }
         code = code_map.get(exc.status_code, "INTERNAL_ERROR")
 
-    return json_error(code=code, message=detail, status_code=exc.status_code)
+    return json_error(
+        code=code,
+        message=detail,
+        status_code=exc.status_code,
+        headers=getattr(exc, "headers", None),
+    )
 
 
 async def _generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:

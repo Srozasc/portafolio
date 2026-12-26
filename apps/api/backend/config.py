@@ -73,6 +73,16 @@ class Settings(BaseSettings):
     )
     CORS_ALLOW_VERCEL_REGEX: bool = True
 
+    # Chat security limits
+    CHAT_MAX_TOKENS: int = 512
+    CHAT_TIMEOUT_SECONDS: float = 30.0
+    CHAT_RATE_LIMIT_REQUESTS: int = 15
+    CHAT_RATE_LIMIT_WINDOW_SECONDS: float = 60.0
+
+    # Admin / debug route gates (fail-closed by default)
+    ADMIN_API_KEY: str | None = None
+    ENABLE_DEBUG_ROUTES: bool = False
+
     # -------------------------------------------------------------------------
     # Derived / computed properties
     # -------------------------------------------------------------------------

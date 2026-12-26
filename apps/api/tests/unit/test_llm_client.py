@@ -58,6 +58,7 @@ class TestLLMClient:
                 {"role": "user", "content": "user prompt"},
             ],
             stream=True,
+            max_tokens=512,
         )
 
     def test_stream_chat_mid_stream_error_raises_stream_error(self):
