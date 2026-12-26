@@ -1,0 +1,95 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flujo Multi-Agente: Generador COBOL IA",
+    "subtitle": "Orquestación con LangGraph (core/graph.py): 4 modos, validación y ciclo de autocorrección",
+    "output": "docs/diagrams/generador-cobol-ia.workflow.html",
+    "animation": "none",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "happy-path",
+        "label": "Generación y modificación",
+        "focus": ["cli", "planner", "coder", "validator", "export"],
+        "note": "Traduce requerimientos en lenguaje natural (o .cbl existente) a código COBOL validado y exportado con PROGRAM-ID."
+      },
+      {
+        "id": "self-correction",
+        "label": "Ciclo de autocorrección",
+        "focus": ["coder", "validator", "retry", "stop_err"],
+        "note": "Si la validación falla, realimenta error_message al agente Coder hasta aprobar o alcanzar el límite de retry_count."
+      },
+      {
+        "id": "doc-mode",
+        "label": "Modo documentación",
+        "focus": ["cli", "documenter"],
+        "note": "El agente Documenter genera documentación técnica estructurada a partir de un programa COBOL."
+      }
+    ]
+  },
+  "lanes": [
+    { "id": "input", "label": "Entrada (CLI)" },
+    { "id": "agents", "label": "Agentes LangGraph" },
+    { "id": "output", "label": "Salida y docs" },
+    { "id": "loop", "label": "Autocorrección", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "plan", "label": "Entrada y plan", "fromCol": 0, "toCol": 1 },
+    { "id": "build", "label": "Codificación y control", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "deliver", "label": "Exportación", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "langgraph_core", "label": "Orquestación core/graph.py", "lane": "agents", "fromCol": 1, "toCol": 3, "variant": "emphasis" },
+    { "id": "retry_path", "label": "Ciclo de reintento", "lane": "loop", "fromCol": 2, "toCol": 4, "variant": "security" }
+  ],
+  "mainPath": ["cli", "planner", "coder", "validator", "export"],
+  "nodes": [
+    { "id": "cli", "lane": "input", "col": 0, "type": "frontend", "label": "Solicitud CLI", "sublabel": "4 modos de operación" },
+    { "id": "planner", "lane": "agents", "col": 1, "type": "backend", "label": "Planner", "sublabel": "planner.py", "tag": "plan técnico" },
+    { "id": "coder", "lane": "agents", "col": 2, "type": "backend", "label": "Coder", "sublabel": "coder.py", "tag": "COBOL" },
+    { "id": "validator", "lane": "agents", "col": 3, "type": "security", "label": "Validator", "sublabel": "mock_validator.py", "tag": "bloqueante" },
+    { "id": "export", "lane": "output", "col": 4, "type": "database", "label": "Export .cbl", "sublabel": "PROGRAM-ID · UTF-8" },
+    { "id": "documenter", "lane": "output", "col": 0, "type": "cloud", "label": "Documenter", "sublabel": "documenter.py", "tag": "modo doc" },
+    { "id": "retry", "lane": "loop", "col": 2, "type": "messagebus", "label": "Reintento", "sublabel": "error_message", "tag": "retry_count" },
+    { "id": "stop_err", "lane": "loop", "col": 4, "type": "security", "label": "Límite", "sublabel": "máx. reintentos" }
+  ],
+  "edges": [
+    { "from": "cli", "to": "planner", "label": "gen / mod", "variant": "emphasis" },
+    { "from": "cli", "to": "documenter", "label": "doc", "variant": "dashed" },
+    { "from": "planner", "to": "coder", "label": "plan" },
+    { "from": "coder", "to": "validator", "label": "código" },
+    { "from": "validator", "to": "export", "label": "válido", "variant": "emphasis" },
+    { "from": "validator", "to": "retry", "label": "error", "variant": "security", "role": "error" },
+    { "from": "retry", "to": "coder", "label": "corrige", "variant": "dashed", "role": "return" },
+    { "from": "validator", "to": "stop_err", "label": "máx.", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Agentes especializados",
+      "items": [
+        "Planner (planner.py): traduce requerimientos en lenguaje natural y analiza impacto en modo modificación",
+        "Coder (coder.py): genera o ajusta COBOL preservando estructura y cabeceras empresariales",
+        "Documenter (documenter.py): genera documentación técnica estructurada del programa"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Estado compartido (GraphState)",
+      "items": [
+        "Soporta 4 modos: generation, modification, correction y documentation",
+        "Mantiene request, plan, code, original_code, error_message, retry_count y documentation"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Validación y calidad",
+      "items": [
+        "Capa desacoplada: mock_validator.py (MVP) extensible a mainframe_validator.py",
+        "Extracción automática de PROGRAM-ID y exportación a .cbl UTF-8",
+        "Suite de 72 pruebas automatizadas (95% de cobertura reportada)"
+      ]
+    }
+  ]
+}
