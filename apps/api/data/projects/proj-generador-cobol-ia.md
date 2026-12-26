@@ -44,6 +44,10 @@ links:
   repo: https://github.com/Srozasc/generador-cobol-ia
   demo: null
   case_study: null
+diagrams:
+  - title: "Flujo Multi-Agente con LangGraph"
+    src: "/diagrams/generador-cobol-ia.workflow.html"
+    caption: "Orquestación en core/graph.py con los 4 modos de operación (generation, modification, correction, documentation), validación y ciclo de autocorrección."
 ---
 
 # Generador COBOL IA
